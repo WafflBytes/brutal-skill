@@ -201,4 +201,6 @@ Full run on Windows (AMD RX 7900 XTX, .NET SDK 11.0.100, building for net10.0), 
 - SampleCheck 48 pass, 2 skip (NativeFileDialog and NotCurses need a person or a real terminal). Its screenshots were checked by eye.
 - The three skeletons pass everything: build, selftest, snapshot, `--smoke`, publish, run from an empty folder, the crash and VC++ runtime dialogs. The splash with the new logo was checked by eye.
 
-Not run: anything on Linux or macOS, including the new recipes 7.46-7.48.
+CI run 51384263142 on the pushed commit (`feebd65`) passed on Windows and Linux, both without windows, Vulkan, dialogs or sound. Recipes 7.46-7.48 pass on Linux too, so the bugs and traps they check behave the same there.
+
+Not run: windows and Vulkan on Linux, and anything on macOS.
