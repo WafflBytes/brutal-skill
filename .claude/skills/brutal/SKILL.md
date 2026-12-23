@@ -19,7 +19,7 @@ What's in it:
 
 **Update check (once a session):** in a git clone, run `git -C <home> ls-remote origin main`; if `git -C <home> cat-file -e <hash>^{commit}` fails, a newer skill exists: tell the user and offer `pull --ff-only`. Never pull unasked. Skip if offline.
 
-**Verified against:** `Ahwoo.BRUTAL.*` 2026.10.1–2026.10.5 (Jolt 2026.10.4, Slang 2026.10.3) on .NET 10, with `BRUTAL/` source at commit `7a3b72d`. Windows x64 is fully verified. Linux x64 runs the headless recipes and samples in CI on these packages (2026-10-28); a desktop run under Xvfb (2026-10-30) also passed Vulkan (NVIDIA, lavapipe) and windowed recipes 7.21, 7.25 and 7.35. Not on Linux: the templates, a real display; each recipe says where it ran. macOS: nothing run. Last full re-verification: 2026-10-28 (`references/verification.md`).
+**Verified against:** `Ahwoo.BRUTAL.*` 2026.10.1–2026.10.5 (Jolt 2026.10.4, Slang 2026.10.3) on .NET 10, with `BRUTAL/` source at commit `53e63be`. Windows x64 is fully verified. Linux x64 runs the headless recipes and samples in CI on these packages (2026-10-28); a desktop run under Xvfb (2026-10-30) also passed Vulkan (NVIDIA, lavapipe) and windowed recipes 7.21, 7.25 and 7.35. Not on Linux: the templates, a real display; each recipe says where it ran. macOS: nothing run. Last full re-verification on Windows: 2026-12-23 (`references/verification.md`).
 
 **Markers:** [RUN] = compiled and executed; [SRC] = checked in source, not executed; [DOC] = from a package README, unverified.
 
@@ -157,7 +157,7 @@ Search with your Grep tool (or `rg` from BRUTAL home). Pass the pattern as writt
 Sources, in priority order:
 1. **`BRUTAL/Brutal.<Lib>/`**. `Generated/` holds the bindings; `Manual/` holds hand-written ergonomics. Generated doc comments link to the upstream C header line.
 2. **Package READMEs** (not in git): `%NUGET%\ahwoo.brutal.<name>\<ver>\README.md`. Useful ones: sdl (handle and threading rules, satellite libraries), jolt (init and shutdown order), monitor (options), openal, slang, fmod. Some are stale (T7, T8).
-3. **`BRUTAL/samples/`**: `Hello/Hello<Package>.cs` is upstream's minimal use of a package; all run at the verified versions [RUN: SampleCheck]. Their `#:package` lines pin older versions (B14) and comments can be stale (T57).
+3. **`BRUTAL/samples/`**: `Hello/Hello<Package>.cs` is upstream's minimal use of a package; all run at the verified versions [RUN: SampleCheck]. Their comments can be stale (T57).
 4. **`brutal-conventions.md`** inside the Core package (summarised in `references/core-libs.md`).
 5. **The compiled package**: `lib\net10.0\*.dll`, `analyzers\dotnet\cs\`; natives in `ahwoo.brutal.<name>.native\<ver>\runtimes\win-x64\native\`.
 

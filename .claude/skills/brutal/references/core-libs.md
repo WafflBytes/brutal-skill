@@ -168,6 +168,22 @@ Same as System.Numerics [RUN: `RecipeCheck 7.26`]:
 - `float4x4.CreateFromQuaternion(q)` and `floatQuat.CreateFromRotationMatrix(m)` round-trip for a proper rotation. A basis built by hand (right/up/forward vectors) must be right-handed (determinant +1), or you get garbage (T43).
 - Row-vector convention for matrices: `world = model * view * projection`, `float3.Transform(p, m)`.
 
+### 7.47 Numerics in a JSON save [RUN]
+Runnable copy: `RecipeCheck 7.47`. Namespaces: `System.Text.Json`, `System.Text.Json.Serialization`. Without the converter, saving throws and loading gives zeros (T60).
+```csharp
+sealed class Float3Json : JsonConverter<float3>
+{
+    public override float3 Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        var a = JsonSerializer.Deserialize<float[]>(ref r, o);
+        return a is { Length: 3 } ? new float3(a[0], a[1], a[2]) : throw new JsonException("expected [x, y, z]");
+    }
+    public override void Write(Utf8JsonWriter w, float3 v, JsonSerializerOptions o)
+    { w.WriteStartArray(); w.WriteNumberValue(v.X); w.WriteNumberValue(v.Y); w.WriteNumberValue(v.Z); w.WriteEndArray(); }
+}
+var options = new JsonSerializerOptions { Converters = { new Float3Json() } }; // pass it to both Serialize and Deserialize
+```
+
 ## Traps
 
 | ID | Trap | Fix |
@@ -180,6 +196,8 @@ Same as System.Numerics [RUN: `RecipeCheck 7.26`]:
 | T29 | Monitor: `AddLogger`/`AddCollector` throw `DirectoryNotFoundException` on a missing directory; a second `AddLogger` throws `InvalidOperationException`; a `name` with a path separator or wildcard throws `ArgumentException` [RUN: 7.39] | Create the directories first; call each `Add*` once at startup |
 | T53 | **Linux: after a crash that skips `Dispose` (an unhandled exception on a worker thread), the Monitor subprocess exits with the host and writes no `abnormal-exit.log`.** On Windows it saves the crash tail itself. The binary `.log.ring` survives [RUN: 7.39, WSL2 and Linux CI] | Construct a `Monitor` with the same name early in the next start-up, which writes `<stem>.previous-crash.log`; tell players to restart before sending logs. Main-thread crashes are unaffected: `using` disposes the Monitor |
 | T31 | `foreach` over `NativeList<T>` allocates (B8) | Iterate `AsSpan()` |
+| T60 | **Numerics types don't survive `System.Text.Json`.** Writing a `float2`/`float3`/`int2`/`float4x4` throws `JsonException` ("object cycle"): their swizzles are properties, their values are fields. Worse, two cases fail silently: reading one gives **zero**, and a `floatQuat` is written as `{"IsIdentity":…}`. `IncludeFields` fixes only the quaternion and reading [RUN: 7.47] | Save plain numbers, or register a converter for each type you save (7.47) |
+| T64 | Handle structs (all 57 Vulkan handles, `TtfFont`, `SdlTexture`, `SdlWindow`) have no `==` and no `IEquatable<T>`, so `Equals` and every dictionary lookup keyed by one box: 72 bytes each [RUN: 7.48, `VkImageView`] | Compare and key by the raw handle: `VkHandle` (a `nint`) on Vulkan handles |
 
 ## Framework bugs (confirmed in source)
 
@@ -193,3 +211,4 @@ Same as System.Numerics [RUN: `RecipeCheck 7.26`]:
 | B6 | `Brutal.Localization/LString.Format.gen.cs:52`, `Buffers/RingBufferWriter.cs:17` | `Format<TWriter>` takes a `ref struct` writer **by value**, so the caller's writer never advances: a second `Format` into the same `RingBufferWriter` overwrites the first [RUN: 7.37 asserts it] | Use the `string`-returning overloads or a class writer |
 | B8 | `Brutal.Collections/NativeList/NativeListOfT.cs:126-130` | `GetEnumerator` allocates via `yield`; the struct enumerator is unused | Iterate `AsSpan()` |
 | B9 | `brutal-conventions.md` vs `Brutal.Memory/Mem.cs` | The doc claims `Mem` tracks memory; it doesn't | Add your own debug counters |
+| B15 | `Brutal.Core/Types/ByteSize.cs:475-479` | `ByteSize.Of<T>(count)` multiplies as `int`, so a total above 2 GB wraps to a small or huge size, no exception [RUN: 7.48] | `ByteSize.Of<T>() * count` |

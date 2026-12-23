@@ -121,11 +121,12 @@ static unsafe int Run(string pngOut)
             failures.Add(what);
     }
 
-    var logoPath = FindUp(Path.Combine("BRUTAL", "docs", "branding", "LOGO_BRUTAL_WHT.png"));
+    // The skeleton's copy, already scaled to 704x154: upstream's docs/branding file is 4096x896 and would fill the canvas.
+    var logoPath = FindUp(Path.Combine("Templates", "brutal-game", "Assets", "logo.png"));
     var fontPath = FindUp(Path.Combine("Templates", "brutal-game", "Assets", "Fonts", "AtkinsonHyperlegible-Bold.ttf"));
     if (logoPath == null || fontPath == null)
     {
-        Console.WriteLine("Assets not found: need the BRUTAL/ clone and Templates/brutal-game above the tool's folder.");
+        Console.WriteLine("Assets not found: need Templates/brutal-game above the tool's folder.");
         return 2;
     }
     var canvas = ComposeSplash(logoPath, fontPath, Credits, CanvasW, CanvasH, LogoTop, CreditsTop);

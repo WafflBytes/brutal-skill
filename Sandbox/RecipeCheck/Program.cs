@@ -63,6 +63,9 @@ var recipes = new (string Id, string Name, Action Run)[]
     ("7.41", "NativeFileDialog: open, save, folder (Win32-driven)", noWindow ? () => throw new SkipException("--no-window") : Recipes.NativeFileDialogRecipe),
     ("7.42", "RenderDoc not installed: opt-in, load failure, latch", Recipes.RenderDocRecipe),
     ("7.43", "NotCurses in a terminal (GNU screen, Linux)", Recipes.NotCursesRecipe),
+    ("7.46", "glTF: interleaved accessors, missing arrays, saving (B16, B17, T63)", Recipes.GltfInterleavedRecipe),
+    ("7.47", "Numerics in a JSON save (T60)", Recipes.NumericsJsonRecipe),
+    ("7.48", "Reported upstream, still present (B15, B18, B19, B21, T62, T64)", Recipes.UpstreamBugsRecipe),
 };
 
 var failed = 0;
@@ -455,6 +458,10 @@ static unsafe partial class Recipes
             var name = System.Text.Encoding.UTF8.GetString(props.DeviceName, 256).TrimEnd('\0');
             Console.WriteLine($"     GPU: {name} ({props.DeviceType})");
             count++;
+            // T61: Vulkan's uint32_t fields are int here, so "no limit" (0xFFFFFFFF) reads as -1.
+            var limits = props.Limits;
+            Console.WriteLine($"     maxStorageBufferRange {limits.MaxStorageBufferRange} = {(uint)limits.MaxStorageBufferRange} as uint");
+            Check((uint)limits.MaxStorageBufferRange >= 1 << 27, "T61: cast to uint, the limit is at least Vulkan's required 2^27");
         }
         Check(count > 0, "at least one physical device");
     }

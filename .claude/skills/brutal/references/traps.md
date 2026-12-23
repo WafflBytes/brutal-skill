@@ -2,7 +2,7 @@
 
 One line per known trap (`T#`) and confirmed framework bug (`B#`). The full entry, with its fix, is in the reference file named in the last column. Traps that apply to every library (T8, T10, T12, T13, T14, T16, T17) are in full in `SKILL.md`.
 
-Scan this before calling an API you haven't used yet. Debugging? Start from the symptom table. Adding an ID: `maintaining.md` (next free IDs: T60, B15).
+Scan this before calling an API you haven't used yet. Debugging? Start from the symptom table. Adding an ID: `maintaining.md` (next free IDs: T65, B22).
 
 ## By symptom
 
@@ -34,8 +34,12 @@ Scan this before calling an API you haven't used yet. Debugging? Start from the 
 | The process dies from an exception in a job | B5 |
 | ImGui shortcuts or draw callbacks don't work | T49, T47 |
 | ImGui game dies after minutes or hours: `ArgumentOutOfRangeException`, "Cannot grow beyond MaxCapacity" | T59 |
+| Saving throws `JsonException` "object cycle", or loaded positions are zero | T60 |
+| A glTF model throws `ArgumentOutOfRangeException` or `NullReferenceException`, or its normals are wrong | B16, T63 |
+| A Vulkan limit reads as -1, or a size check against it always fails | T61 |
+| Slang geometry is missing or distorted, but the same matrices work in GLSL | T62 |
 | Numerics results differ from System.Numerics, or a quaternion is wrong | T19, T43 |
-| Unexpected allocations in a hot loop | T31, B8 |
+| Unexpected allocations in a hot loop | T31, B8, T64 |
 
 ## All IDs
 
@@ -93,6 +97,11 @@ Scan this before calling an API you haven't used yet. Debugging? Start from the 
 | T58 | A pushed SDL `TextInput` event keeps the caller's text pointer: free it only after `PollEvent` | sdl |
 | T57 | Slang proxies are never released by the GC (2026.10.3+): `Slang.Release` each one, children first | vulkan |
 | T59 | ImGui `$"..."` and `string` text fill an 8 MB arena; call `ImString.SharedStorage.Reset()` every frame | glfw-imgui |
+| T60 | Numerics types don't survive `System.Text.Json`: writing throws, reading gives zero, quaternions lose their values | core-libs |
+| T61 | Vulkan `uint32_t` fields are `int`: an unlimited device limit reads as -1 | vulkan |
+| T62 | Slang reads matrices the opposite way to GLSL by default: `mul(v, m)`, not `mul(m, v)` | vulkan |
+| T63 | glTF arrays missing from the file are null, not empty | assets |
+| T64 | Handle structs have no `==` or `IEquatable<T>` and box as dictionary keys; key by the raw handle | core-libs |
 | B1 | `PtrOwner.Reset(new)` leaks the old memory | core-libs |
 | B2 | `NativeList.Insert(ByteSize, byte)` never grows the size | core-libs |
 | B3 | Explicit `INativeList.Capacity` gets/sets the size | core-libs |
@@ -107,3 +116,10 @@ Scan this before calling an API you haven't used yet. Debugging? Start from the 
 | B12 | Slang 2026.10.1: the `CreateCompositeComponentType` helper crashes the process. Fixed in 2026.10.3 | vulkan |
 | B13 | NativeFileDialog ignores `ParentWindow`; open and save leak the path | misc |
 | B14 | Slang 2026.10.1, Windows, no `RuntimeIdentifier`: can't load `slang-glslang`, so SPIR-V compiles fail. Fixed in 2026.10.3 | vulkan |
+| B15 | `ByteSize.Of<T>(count)` overflows above 2 GB | core-libs |
+| B16 | glTF `GetAccessorBufferSpan` and the transform helpers break on interleaved vertex data | assets |
+| B17 | Saved glTF files break the spec (`"Vec3"` for `"VEC3"`, `matrix` beside translation/rotation/scale) | assets |
+| B18 | ImGui `GetTexRef()` returns its two fields swapped | glfw-imgui |
+| B19 | GLFW `OnChar`/`OnCharMods` truncate characters above U+FFFF | glfw-imgui |
+| B20 | VMA `CreateBufferWithAlignment`/`CreateDedicatedBuffer` lose the created handles | vulkan |
+| B21 | ImGui font atlas: the 512th reuse of a slot returns a bad id (leak, or an abort with asserts on) | glfw-imgui |

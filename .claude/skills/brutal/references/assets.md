@@ -43,13 +43,27 @@ Namespace `Brutal.GltfApi` (pure .NET). Drawn with OpenGL 4.1 core (`opengl.md`)
 using var loader = new GltfLoader("model.glb");      // parses the JSON; the GLB BIN chunk or .bin files load lazily
 var prim = loader.GltfJson.Meshes[0].Primitives[0];   // check prim.Mode == MeshPrimitive.ModeEnum.Triangles
 var acc = loader.GltfJson.Accessors[prim.Attributes["POSITION"]]; // ComponentType == Accessor.ComponentTypeEnum.Float, Type == Accessor.TypeEnum.Vec3
+// GetAccessorBufferSpan: tightly packed files only. For any other model use ReadAccessor (below).
 var positions = MemoryMarshal.Cast<byte, float3>(loader.GetAccessorBufferSpan(prim.Attributes["POSITION"]));
 var indices = MemoryMarshal.Cast<byte, ushort>(loader.GetAccessorBufferSpan(prim.Indices!.Value)); // or uint: check ComponentType
 // Upload with glBufferData, set glVertexAttribPointer per attribute, then glDrawElements(GL_TRIANGLES, n, GL_UNSIGNED_SHORT, null).
 ```
 - Enum names are PascalCase (`Triangles`, `Vec3`, `UnsignedShort`), not the spec's `TRIANGLES`/`VEC3`.
-- `GetAccessorBufferSpan` doesn't support sparse accessors. For interleaved buffer views it returns `count * stride` bytes, so step by `bufferView.ByteStride`, not by the element size.
-- Node transforms, materials and images: `loader.GltfJson.Nodes`, `.Materials`, `loader.GetOrLoadImage(i)` [SRC]. Axis helpers: `loader.FlipHandedness()`, `SwapYZAxes()`, `Scale(f)` [SRC].
+- **`GetAccessorBufferSpan` only works for tightly packed data** (B16): on interleaved buffer views it throws, or returns bytes of the other attributes too. For models you didn't export yourself, read accessors like this [RUN: 7.46]:
+  ```csharp
+  static T[] ReadAccessor<T>(GltfLoader loader, int index) where T : unmanaged // T must match ComponentType and Type
+  {
+      var acc = loader.GltfJson.Accessors[index];
+      var viewIndex = acc.BufferView ?? throw new NotSupportedException("sparse accessor without a buffer view");
+      var view = loader.GetBufferView(viewIndex)[acc.ByteOffset..];
+      var stride = loader.GltfJson.BufferViews[viewIndex].ByteStride ?? Unsafe.SizeOf<T>();
+      var result = new T[acc.Count];
+      for (var i = 0; i < result.Length; i++) result[i] = MemoryMarshal.Read<T>(view[(i * stride)..]);
+      return result;
+  }
+  ```
+- Any array the file leaves out is null (T63).
+- Node transforms, materials and images: `loader.GltfJson.Nodes`, `.Materials`, `loader.GetOrLoadImage(i)` [SRC]. Axis helpers: `loader.FlipHandedness()`, `SwapYZAxes()`, `Scale(f)` [SRC]; tightly packed models only (B16), and they need `Nodes` and `Meshes` (T63).
 - Lower level: `GltfUtility.LoadModel("m.glb")` plus `model.LoadBinaryBuffer(0, "m.glb")` [DOC]; `LightData` is nullable. There's no Draco decoding.
 - **Trimming and Native AOT** (Gltf 2026.10.3+): the JSON metadata is source-generated (`GltfJsonContext`), so loading and saving no longer need reflection. Your own extension classes still do: under trimming or AOT, read them with `obj.GetExtension<T>(name, MyJsonContext.Default.T)` (the overload that takes a `JsonTypeInfo<T>`) [SRC: `GltfUtility.cs`, `IExtensionGltfObject.cs`]. The template's single-file publish doesn't trim, so this only matters if you turn trimming on.
 
@@ -81,9 +95,12 @@ TextureLoader.Unload(tex);
 | T1 | `Stb.Load`/`LoadFromMemory` on a missing or bad file returns `Data == null`, 0×0, **no exception**. Fails later ("Texture dimensions can't be 0") | Check `image.Data == null` immediately |
 | T20 | `<None Include="Assets\x.png" CopyToOutputDirectory=…>` lands in `bin\…\Assets\` | Add `Link="x.png"` or embed it (7.10) |
 | T32 | KTX2/Basis transcodes to **BC7** by default: `Ktx.Loader.LoadSettings.SuperCompressionTranscodeFormat = KtxTranscodeFmt.Bc7Rgba` [RUN: 7.38] | Request `Rgba32` (or a format your target GPU samples) in `LoadSettings` |
+| T63 | glTF arrays that the file leaves out (`Animations`, `Materials`, `Skins`, `Images`, even `Nodes`) are **null, not empty**, and the types aren't marked nullable, so the compiler doesn't warn [RUN: 7.46] | `foreach (var a in gltf.Animations ?? [])` |
 
 ## Framework bugs (confirmed in source)
 
 | ID | Where (under `BRUTAL/`) | Bug | Workaround |
 |---|---|---|---|
 | B10 | `Brutal.Texture/Ktx/KtxTextureLoader.cs:40-49`, `Ktx/KtxTexture.cs:45-47` | `Ktx.Loader.LoadFromMemory` (and so `TextureLoader.LoadFromMemory`) never transcodes and ignores `LoadSettings`, so a Basis KTX2 from memory throws `TextureException: Texture is supercompressed.`, and the native handle it created is never destroyed [RUN: 7.38] | Load from a file, or create, transcode and wrap it yourself (7.38) |
+| B16 | `Brutal.Gltf/GltfApi/GltfLoader.cs:303-313`, `GltfLoader.Transform.cs:15` | `GetAccessorBufferSpan` slices `count * stride` from the accessor's offset. In an interleaved view, an attribute that starts after the first runs past the end of the view: `ArgumentOutOfRangeException`. The transform helpers step by a fixed 12 or 16 bytes, so `Scale(10)` also scaled the interleaved normals, with no error [RUN: 7.46] | `ReadAccessor` in 7.25; apply scale and axis changes in your own matrix |
+| B17 | `Brutal.Gltf` (`SerializeModelJson`, `SaveAsGltf`) | Saved files break the glTF spec. Every text enum is written with its C# name: `"Vec3"`, `"Mask"`, `"Translation"`, `"Cubicspline"`, `"Perspective"` instead of `"VEC3"`, `"MASK"`, `"translation"`, `"CUBICSPLINE"`, `"perspective"`. Every node gets a `matrix` as well as translation, rotation and scale; the spec allows one or the other. BRUTAL reads its own files back, other tools can reject them [RUN: 7.46] | Don't use it to export for other tools, or correct the names and drop `matrix` or the other three in the saved JSON |

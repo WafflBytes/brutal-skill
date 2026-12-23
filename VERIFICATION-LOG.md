@@ -184,3 +184,21 @@ Not run: a finished game's exe for long enough to hit the arena, a hardware `SDL
 Not run: 7.21 and 7.35 (they need a window), the skeletons' `--smoke` and dialogs, a finished ImGui game with the new target. The re-run's other notes (slider rectangle, `WantCaptureMouse` timing, older projects) aren't changed.
 
 2026-11-22, Linux script fixes merged (PR #1, the 2026-10-30 entry), resolved against the `brutal-game` skeleton: off Windows the three skeleton checks print SKIP. With the merged scripts, `verify.ps1 -NoWindow -NoVulkan -NoDialog -NoAudio` passes on Windows: 11 pass, 6 skip, 0 fail (SampleCheck 31 pass, 19 skip), locally (Windows PowerShell 5.1, .NET SDK 11.0.100) and in CI run 44963511742, where both jobs passed. So `RunScript` and `--nologo` work on Windows. `SKILL.md`'s "Verified against" line now names the Linux desktop run: Vulkan, 7.21, 7.25 and 7.35. 7.21 and 7.35 have only gained the T59 reset line since; 7.36 is left out because it changed after that run. Not run with these scripts: the Windows windowed and Vulkan stages, `verify.ps1` on Linux after the merge (CI's Linux job runs the tools one by one).
+
+2026-12-23, upstream update: `BRUTAL/` source from `7a3b72d` to `53e63be`. No newer packages on nuget.org, so the versions stay. Upstream changed no library source, only two things:
+- **Logos** (`53e63be`): `docs/branding` went from 712x168 to 4096x896. `VulkanSplash` drew that file at 1:1 and failed: the logo filled the canvas and ran into the credits. It now uses the skeleton's `Assets/logo.png`, which is regenerated from the new artwork at 704x154. 7.30 and `shipping.md` warn about the size.
+- **Sample pins** (`c4c62f5`): the samples now pin the versions the skill is verified against, so `SKILL.md` no longer says they're old.
+
+Upstream's open issues, reproduced on the verified packages (new recipes 7.46-7.48, headless; #46 in 7.11):
+- New traps T60 (#37), T61 (#46, #28, #29), T62 (#35), T63 (#53), T64 (#31). New bugs B15 (#56), B16 (#30), B17 (#34), B18 (#45), B19 (#49), B20 (#32, source only), B21 (#58). B1 is upstream's #54.
+- B17 goes further than #34 says: every text enum is saved with its C# name, and every node with both `matrix` and translation, rotation and scale.
+- 7.25 was wrong: it said `GetAccessorBufferSpan` returns `count * stride` bytes for interleaved views. It throws for every attribute but the first. The recipe now has a reader that handles both layouts.
+- #58 reports an abort. On Windows the bad id appears at the 512th reuse as reported, but 1,200 reuses didn't abort in ImGui 2026.10.2 or 2026.10.3.
+- Read but not added: #47 (Strings pulls in a .NET 11 preview of `Microsoft.Extensions.ObjectPool`), #33 (Ktx pinning, source inspection only), #24 and #18 (the skill already works around them), #41 (is T4), #42 and #44 (Vulkan.Abstractions limits, closed).
+
+Full run on Windows (AMD RX 7900 XTX, .NET SDK 11.0.100, building for net10.0), windows, dialogs and sound included. The stages of `verify.ps1` ran as separate commands: the windowless ones side by side, the windowed ones one at a time. No failures:
+- RecipeCheck 37 pass, 1 skip (7.43 NotCurses, Linux only). VulkanCompute, VulkanDepth, VulkanTexture, VulkanSplash, VulkanWindow, NetSession, ExportAudit (858 missing, unchanged), AnalyzerDump, FixedProbe and the lint pass.
+- SampleCheck 48 pass, 2 skip (NativeFileDialog and NotCurses need a person or a real terminal). Its screenshots were checked by eye.
+- The three skeletons pass everything: build, selftest, snapshot, `--smoke`, publish, run from an empty folder, the crash and VC++ runtime dialogs. The splash with the new logo was checked by eye.
+
+Not run: anything on Linux or macOS, including the new recipes 7.46-7.48.

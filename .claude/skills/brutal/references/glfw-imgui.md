@@ -118,6 +118,9 @@ if (RenderDoc.IsAvailable) RenderDoc.StartFrameCapture(default, default);  // gu
 | ID | Where (under `BRUTAL/`) | Bug | Workaround |
 |---|---|---|---|
 | B7 | `Brutal.ImGui.Backends/RendererBackends/VulkanBackend.cs:1236,1337` | `ErrorOutOfDateKHR` checks never run (T4) | Catch `VkResultError` around the backend frame |
+| B18 | native `ImTextureData_GetTexRef` | `ImTextureDataPtr.GetTexRef()` returns `_TexData` and `_TexID` swapped, so the backend takes the texture's address for its id: a blank image, or an invalid descriptor set in Vulkan [RUN: 7.48] | `new ImTextureRef { _TexData = texture }` |
+| B19 | `Brutal.Glfw/Manual/Libraries/Glfw.Window.cs:557,568` | `OnChar` and `OnCharMods` cast to `char`: emoji and other characters above U+FFFF arrive as a different character [RUN: 7.48] | For those, install your own `Glfw.PInvoke.SetCharCallback` (it replaces the window's) and keep the delegate alive |
+| B21 | native ImGui 1.92.2 (`ImFontAtlasRectEntry::Generation`) | The 512th reuse of one font atlas slot returns a negative id. On Windows the rectangle then leaks, without a crash in 1,200 reuses [RUN: 7.48]. A build with asserts on aborts: upstream issue #58 saw it on linux-arm64 after 33 hours of changing text | Don't add and remove custom rects every frame; keep one and redraw its pixels |
 
 ## Export gaps
 

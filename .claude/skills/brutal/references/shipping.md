@@ -30,7 +30,7 @@ Paths (`BRUTAL/`, `Sandbox/`) are relative to the BRUTAL home folder named in `S
 A distributed product **must**:
 1. Show the credits notice (2.1): `BRUTAL game development framework is Copyright (c) 2024 Ahwoo Limited.`
 2. Show the BRUTAL logo **before gameplay** (2.2).
-   - Files: `BRUTAL/docs/branding/LOGO_BRUTAL_WHT.png` / `_BLK.png`; official assets at ahwoo.com/brutal-branding.
+   - Files: `BRUTAL/docs/branding/LOGO_BRUTAL_WHT.png` / `_BLK.png`; official assets at ahwoo.com/brutal-branding. They're 4096x896: scale them down first, or start from the skeleton's `Assets/logo.png` (704x154, the same artwork).
    - A 2.5 s fade, skippable after 1 s, is fine.
 3. Ship `NOTICE.txt` beside it (2.3); copy `BRUTAL/NOTICE.txt`.
 4. Keep each shipped package's `LICENSES/` notices; watch OpenAL (T30) and FMOD (T21). Most native packages (Sdl, Sdl.Ttf, Sdl.Mixer, Stb, …) carry `LICENSES/BRUTAL-*-THIRD-PARTY-NOTICES.txt`, but **nothing copies them to your output by default**. This target [RUN] copies them into `licenses/` for every package whose files ship, including ones you don't reference directly, for both build and publish, one copy per file name (T50). Taking only your `PackageReference` list misses those: ImGui brings Localization, and its notice went missing [RUN].
